@@ -1,4 +1,4 @@
-
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -27,6 +27,13 @@ button:disabled{background:#393342;color:#999;cursor:not-allowed}
 .history{display:flex;justify-content:space-between;font-size:13px}
 .plus{color:#4ade80}
 footer{text-align:center;color:#666;font-size:11px;margin-top:30px}
+#chatBtn{position:fixed;bottom:20px;right:20px;z-index:9999;background:#25D366;color:#fff;border:none;padding:14px 18px;border-radius:50px;font-weight:bold}
+#chatBox{display:none;position:fixed;bottom:80px;right:20px;width:330px;max-width:92vw;height:430px;background:#111;border:1px solid #333;border-radius:16px;z-index:9999;flex-direction:column;overflow:hidden}
+#chatMsgs{flex:1;overflow-y:auto;padding:12px;color:#fff;font-size:14px;line-height:1.4}
+.msgUser{background:#9333ea;padding:8px 10px;border-radius:10px;margin:6px 0;text-align:right}
+.msgIA{background:#222;padding:8px 10px;border-radius:10px;margin:6px 0}
+#chatInput{flex:1;padding:10px;border-radius:10px;border:none;outline:none}
+#chatSend{background:#25D366;border:none;padding:10px 14px;border-radius:10px;color:#fff;font-weight:bold}
 </style>
 </head>
 <body>
@@ -34,26 +41,25 @@ footer{text-align:center;color:#666;font-size:11px;margin-top:30px}
 <div class="logo">BLACKROOT<span> AI</span></div>
 <div class="tag">ECONOMY SYSTEM · BETA</div>
 </header>
-
 <section class="card">
 <div class="label">SALDO DISPONÍVEL</div>
 <div class="balance"><span id="balance">100</span> <small>BR Credits</small></div>
 <div class="label">Sua carteira digital BLACKROOT</div>
 </section>
-
 <div class="stats">
 <div class="stat"><span class="label">NÍVEL</span><strong id="level">1</strong></div>
 <div class="stat"><span class="label">MISSÕES CONCLUÍDAS</span><strong id="completed">0</strong></div>
 </div>
-
 <h2>⚡ Missões disponíveis</h2>
 <div id="missions"></div>
-
 <h2>📊 Histórico de transações</h2>
 <div id="history"></div>
-
 <footer>BLACKROOT AI © 2026 · PROTÓTIPO DE TESTES<br>Créditos sem valor monetário ou possibilidade de saque.</footer>
-
+<button id="chatBtn">💬 Chat IA</button>
+<div id="chatBox">
+<div id="chatMsgs"><div class="msgIA">Olá! Eu sou a IA da BLACKROOT. Pergunte sobre missões, saldo ou créditos.</div></div>
+<div style="display:flex;padding:8px;gap:6px;background:#1a1a1a;"><input id="chatInput" placeholder="Pergunte..."><button id="chatSend">Enviar</button></div>
+</div>
 <script>
 const initialMissions=[
 {id:"welcome",name:"Boas-vindas",desc:"Conheça sua carteira BLACKROOT.",reward:20},
@@ -61,65 +67,60 @@ const initialMissions=[
 {id:"economy",name:"Economia inteligente",desc:"Conheça o sistema de recompensas.",reward:25},
 {id:"daily",name:"Missão diária",desc:"Volte e participe da economia.",reward:10}
 ];
-
 let data=JSON.parse(localStorage.getItem("blackroot_data")||"null");
-
-if(!data){
-data={balance:100,completed:[],history:[]};
-save();
-}
-
-function save(){
-localStorage.setItem("blackroot_data",JSON.stringify(data));
-}
-
+if(!data){data={balance:100,completed:[],history:[]};save();}
+function save(){localStorage.setItem("blackroot_data",JSON.stringify(data));}
 function missions(){
 const today=new Date().toISOString().slice(0,10);
-const done=data.completed.filter(id=>id!=="daily"||data.history.some(h=>h.id==="daily"&&h.date===today));
 document.getElementById("missions").innerHTML=initialMissions.map(m=>{
-const claimed=m.id==="daily"?done.includes("daily"):data.completed.includes(m.id);
-return `<div class="mission">
-<div><strong>${m.name}</strong><p>${m.desc}</p><div class="reward">+${m.reward} créditos</div></div>
-<button ${claimed?"disabled":""} onclick="claim('${m.id}')">${claimed?"Resgatado":"Resgatar"}</button>
-</div>`;
+let claimed=m.id==="daily"?data.history.some(h=>h.id==="daily"&&h.date===today):data.completed.includes(m.id);
+return '<div class="mission"><div><strong>'+m.name+'</strong><p>'+m.desc+'</p><div class="reward">+'+m.reward+' créditos</div></div><button '+(claimed?'disabled':'')+' onclick="claim(\''+m.id+'\')">'+(claimed?'Resgatado':'Resgatar')+'</button></div>';
 }).join("");
 }
-
 function claim(id){
 const m=initialMissions.find(x=>x.id===id);
 if(!m)return;
 const today=new Date().toISOString().slice(0,10);
-if(id==="daily"){
-if(data.history.some(h=>h.id==="daily"&&h.date===today))return;
-}else if(data.completed.includes(id))return;
-
+if(id==="daily"){if(data.history.some(h=>h.id==="daily"&&h.date===today))return;}
+else if(data.completed.includes(id))return;
 data.balance+=m.reward;
 if(id!=="daily")data.completed.push(id);
-data.history.unshift({id,date:today,name:m.name,amount:m.reward});
-save();
-render();
+data.history.unshift({id:id,date:today,name:m.name,amount:m.reward});
+save();render();
 }
-
 function render(){
 document.getElementById("balance").textContent=data.balance.toLocaleString("pt-BR");
 document.getElementById("level").textContent=Math.floor(data.completed.length/2)+1;
 document.getElementById("completed").textContent=data.completed.length;
 missions();
-document.getElementById("history").innerHTML=data.history.length?
-data.history.map(h=>`<div class="history"><span>${h.name}</span><span class="plus">+${h.amount}</span></div>`).join(""):
-'<div class="history">Nenhuma transação realizada.</div>';
-
+document.getElementById("history").innerHTML=data.history.length?data.history.map(h=>'<div class="history"><span>'+h.name+'</span><span class="plus">+'+h.amount+'</span></div>').join(""):'<div class="history">Nenhuma transação realizada.</div>';
+}
 render();
-</script>
-const SUPABASE_URL = "https://nebexwysefcfwivaiefp.supabase.co";
-const SUPABASE_KEY = "sb_publishable_qiho6asJVHJpQ4S9n9xU0w_xRWwl8BS";
-const GEMINI_KEY = "AQ.Ab8RN6IFq_TuKi8yPxEw6AWjWYpNjoua3WhbGnMqvJzXlYe05Q";  
+const chatBtn=document.getElementById("chatBtn");
+const chatBox=document.getElementById("chatBox");
+const chatMsgs=document.getElementById("chatMsgs");
+const chatInput=document.getElementById("chatInput");
+const chatSend=document.getElementById("chatSend");
+chatBtn.onclick=function(){chatBox.style.display=chatBox.style.display==="flex"?"none":"flex";};
+function sendChat(){
+const texto=chatInput.value.trim();
+if(!texto)return;
+chatMsgs.innerHTML+='<div class="msgUser">'+texto+'</div>';
+chatInput.value="";
+const t=texto.toLowerCase();
+let resposta="";
+if(t.includes("saldo")||t.includes("quanto")) resposta="Seu saldo agora é de "+data.balance+" BR Credits. 💰";
+else if(t.includes("miss")) resposta="Você tem 4 missões: Boas-vindas (+20), Explorador (+15), Economia inteligente (+25) e Missão diária (+10). Clica em Resgatar pra ganhar!";
+else if(t.includes("nivel")||t.includes("nível")) resposta="Você está no nível "+(Math.floor(data.completed.length/2)+1)+". Complete missões pra subir de nível!";
+else if(t.includes("sacar")||t.includes("dinheiro")||t.includes("pix")) resposta="Os BR Credits são só de teste, sem valor em dinheiro e sem saque. É um protótipo de economia.";
+else if(t.includes("oi")||t.includes("ola")||t.includes("olá")) resposta="Olá! 👋 Quer saber seu saldo, suas missões ou como ganhar créditos?";
+else if(t.includes("quem")) resposta="Eu sou a IA da BLACKROOT, sua assistente de economia. Posso te ajudar com saldo, missões e créditos.";
+else resposta="Entendi! Na BLACKROOT você ganha BR Credits completando missões. Seu saldo atual é "+data.balance+" créditos. Pergunte sobre 'saldo' ou 'missões' que eu te ajudo!";
+chatMsgs.innerHTML+='<div class="msgIA">'+resposta+'</div>';
+chatMsgs.scrollTop=chatMsgs.scrollHeight;
+}
+chatSend.onclick=sendChat;
+chatInput.addEventListener("keydown",function(e){if(e.key==="Enter")sendChat();});
 </script>
 </body>
 </html>
-
-
-
-
-
-

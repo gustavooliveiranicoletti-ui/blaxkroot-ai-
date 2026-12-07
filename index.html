@@ -115,3 +115,18 @@ render();
 </html>
 "https://nebexwysefcfwivaiefp.supabase.co";
 "sb_publishable_qiho6asJVHJpQ4S9n9xU0w_xRWwl8BS";
+curl "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent" \
+  -H 'Content-Type: application/json' \
+  -H 'X-goog-api-key: AQ.Ab8RN6KU7w6UOBD5oFAsJBNuPsl-Jgj3RDbKMfgy0SNWiXdlgg' \
+  -X POST \
+  -d '{
+    "contents": [
+      {
+        "parts": [
+          {
+            "text": "Explain how AI works in a few words"
+          }
+        ]
+      }
+    ]
+  }'

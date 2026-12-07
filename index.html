@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACKROOT AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08080d;color:#fff;font-family:Arial,sans-serif;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+.logo{font-size:22px;font-weight:900;letter-spacing:2px}
+.logo span{color:#a855f7}
+.tag{color:#aaa;font-size:12px}
+.card{background:linear-gradient(135deg,#211032,#11111b);border:1px solid #66369a;border-radius:18px;padding:23px;margin-bottom:20px}
+.label{color:#bba9ce;font-size:13px}
+.balance{font-size:42px;font-weight:bold;margin:12px 0}
+.balance small{font-size:15px;color:#b78bff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat,.mission,.history{background:#14141e;border:1px solid #292536;border-radius:14px;padding:16px;margin-bottom:12px}
+.stat strong{display:block;font-size:22px;margin-top:8px}
+h2{font-size:18px;margin:25px 0 14px}
+.mission{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mission p{font-size:13px;color:#aaa;margin:7px 0}
+.reward{color:#c084fc;font-weight:bold;margin:7px 0}
+button{background:#9333ea;border:0;color:white;padding:12px 16px;border-radius:10px;font-weight:bold;cursor:pointer}
+button:disabled{background:#393342;color:#999;cursor:not-allowed}
+.history{display:flex;justify-content:space-between;font-size:13px}
+.plus{color:#4ade80}
+footer{text-align:center;color:#666;font-size:11px;margin-top:30px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">BLACKROOT<span> AI</span></div>
+<div class="tag">ECONOMY SYSTEM · BETA</div>
+</header>
+
+<section class="card">
+<div class="label">SALDO DISPONÍVEL</div>
+<div class="balance"><span id="balance">100</span> <small>BR Credits</small></div>
+<div class="label">Sua carteira digital BLACKROOT</div>
+</section>
+
+<div class="stats">
+<div class="stat"><span class="label">NÍVEL</span><strong id="level">1</strong></div>
+<div class="stat"><span class="label">MISSÕES CONCLUÍDAS</span><strong id="completed">0</strong></div>
+</div>
+
+<h2>⚡ Missões disponíveis</h2>
+<div id="missions"></div>
+
+<h2>📊 Histórico de transações</h2>
+<div id="history"></div>
+
+<footer>BLACKROOT AI © 2026 · PROTÓTIPO DE TESTES<br>Créditos sem valor monetário ou possibilidade de saque.</footer>
+
+<script>
+const initialMissions=[
+{id:"welcome",name:"Boas-vindas",desc:"Conheça sua carteira BLACKROOT.",reward:20},
+{id:"profile",name:"Explorador",desc:"Explore o painel econômico.",reward:15},
+{id:"economy",name:"Economia inteligente",desc:"Conheça o sistema de recompensas.",reward:25},
+{id:"daily",name:"Missão diária",desc:"Volte e participe da economia.",reward:10}
+];
+
+let data=JSON.parse(localStorage.getItem("blackroot_data")||"null");
+
+if(!data){
+data={balance:100,completed:[],history:[]};
+save();
+}
+
+function save(){
+localStorage.setItem("blackroot_data",JSON.stringify(data));
+}
+
+function missions(){
+const today=new Date().toISOString().slice(0,10);
+const done=data.completed.filter(id=>id!=="daily"||data.history.some(h=>h.id==="daily"&&h.date===today));
+document.getElementById("missions").innerHTML=initialMissions.map(m=>{
+const claimed=m.id==="daily"?done.includes("daily"):data.completed.includes(m.id);
+return `<div class="mission">
+<div><strong>${m.name}</strong><p>${m.desc}</p><div class="reward">+${m.reward} créditos</div></div>
+<button ${claimed?"disabled":""} onclick="claim('${m.id}')">${claimed?"Resgatado":"Resgatar"}</button>
+</div>`;
+}).join("");
+}
+
+function claim(id){
+const m=initialMissions.find(x=>x.id===id);
+if(!m)return;
+const today=new Date().toISOString().slice(0,10);
+if(id==="daily"){
+if(data.history.some(h=>h.id==="daily"&&h.date===today))return;
+}else if(data.completed.includes(id))return;
+
+data.balance+=m.reward;
+if(id!=="daily")data.completed.push(id);
+data.history.unshift({id,date:today,name:m.name,amount:m.reward});
+save();
+render();
+}
+
+function render(){
+document.getElementById("balance").textContent=data.balance.toLocaleString("pt-BR");
+document.getElementById("level").textContent=Math.floor(data.completed.length/2)+1;
+document.getElementById("completed").textContent=data.completed.length;
+missions();
+document.getElementById("history").innerHTML=data.history.length?
+data.history.map(h=>`<div class="history"><span>${h.name}</span><span class="plus">+${h.amount}</span></div>`).join(""):
+'<div class="history">Nenhuma transação realizada.</div>';
+}
+render();
+</script>
+</body>
+</html>
